@@ -1,106 +1,116 @@
--- Create Database
-CREATE DATABASE ecommerce;
-USE ecommerce;
+-- create database
+create database ecommerce;
+use ecommerce;
 
--- Create Tables
-CREATE TABLE customers (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100),
-    email VARCHAR(100),
-    address TEXT
+-- create customers table
+create table customers (
+    id int auto_increment primary key,
+    name varchar(100),
+    email varchar(100),
+    address text
 );
 
-CREATE TABLE products (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100),
-    price DECIMAL(10,2),
-    description TEXT
+-- create products table
+create table products (
+    id int auto_increment primary key,
+    name varchar(100),
+    price decimal(10,2),
+    description text
 );
 
-CREATE TABLE orders (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    customer_id INT,
-    order_date DATE,
-    total_amount DECIMAL(10,2),
-    FOREIGN KEY (customer_id) REFERENCES customers(id)
+-- create orders table
+create table orders (
+    id int auto_increment primary key,
+    customer_id int,
+    order_date date,
+    total_amount decimal(10,2),
+    foreign key (customer_id) references customers(id)
 );
 
--- Insert Data
-INSERT INTO customers (name, email, address) VALUES
+-- inserting sample data
+insert into customers (name, email, address) values
 ('Nandini', 'nandini@gmail.com', 'Hyderabad'),
 ('Rahul', 'rahul@gmail.com', 'Delhi'),
 ('Ankit', 'ankit@gmail.com', 'Mumbai');
 
-INSERT INTO products (name, price, description) VALUES
-('Product A', 100.00, 'Basic product'),
-('Product B', 200.00, 'Advanced product'),
-('Product C', 300.00, 'Premium product');
+insert into products (name, price, description) values
+('Product A', 100.00, 'basic product'),
+('Product B', 200.00, 'advanced product'),
+('Product C', 300.00, 'premium product');
 
-INSERT INTO orders (customer_id, order_date, total_amount) VALUES
-(1, CURDATE() - INTERVAL 10 DAY, 120.00),
-(2, CURDATE() - INTERVAL 20 DAY, 250.00),
-(1, CURDATE() - INTERVAL 40 DAY, 300.00);
+insert into orders (customer_id, order_date, total_amount) values
+(1, curdate() - interval 10 day, 120.00),
+(2, curdate() - interval 20 day, 250.00),
+(1, curdate() - interval 40 day, 300.00);
 
--- Query 1
-SELECT DISTINCT c.*
-FROM customers c
-JOIN orders o ON c.id = o.customer_id
-WHERE o.order_date >= CURDATE() - INTERVAL 30 DAY;
+-- q1: customers who placed order in last 30 days
+select distinct c.*
+from customers c
+join orders o on c.id = o.customer_id
+where o.order_date >= curdate() - interval 30 day;
 
--- Query 2
-SELECT c.name, SUM(o.total_amount) AS total_spent
-FROM customers c
-JOIN orders o ON c.id = o.customer_id
-GROUP BY c.name;
+-- q2: total amount spent by each customer
+select c.name, sum(o.total_amount) as total_spent
+from customers c
+join orders o on c.id = o.customer_id
+group by c.name;
 
--- Query 3
-UPDATE products
-SET price = 45.00
-WHERE name = 'Product C';
+-- q3: update price of product c
+update products
+set price = 45.00
+where name = 'Product C';
 
--- Query 4
-ALTER TABLE products
-ADD discount DECIMAL(5,2);
+-- q4: add discount column
+alter table products
+add discount decimal(5,2);
 
--- Query 5
-SELECT *
-FROM products
-ORDER BY price DESC
-LIMIT 3;
+-- q5: top 3 highest priced products
+select *
+from products
+order by price desc
+limit 3;
 
--- Query 7
-SELECT c.name, o.order_date
-FROM customers c
-JOIN orders o ON c.id = o.customer_id;
-
--- Query 8
-SELECT *
-FROM orders
-WHERE total_amount > 150.00;
-
--- Normalization
-CREATE TABLE order_items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    order_id INT,
-    product_id INT,
-    quantity INT,
-    FOREIGN KEY (order_id) REFERENCES orders(id),
-    FOREIGN KEY (product_id) REFERENCES products(id)
+-- normalization: creating order_items table
+-- instead of storing product details directly in orders,
+-- we separate them into order_items so one order can have multiple products
+create table order_items (
+    id int auto_increment primary key,
+    order_id int,
+    product_id int,
+    quantity int,
+    foreign key (order_id) references orders(id),
+    foreign key (product_id) references products(id)
 );
 
-INSERT INTO order_items (order_id, product_id, quantity) VALUES
+-- inserting sample data into order_items
+insert into order_items (order_id, product_id, quantity) values
 (1, 1, 2),
 (2, 2, 1),
-(3, 1, 1);
+(3, 1, 1),
+(2, 3, 2);  -- one order having multiple products
 
--- Query 6
-SELECT DISTINCT c.name
-FROM customers c
-JOIN orders o ON c.id = o.customer_id
-JOIN order_items oi ON o.id = oi.order_id
-JOIN products p ON oi.product_id = p.id
-WHERE p.name = 'Product A';
+-- q6: customers who ordered product A
+select distinct c.name
+from customers c
+join orders o on c.id = o.customer_id
+join order_items oi on o.id = oi.order_id
+join products p on oi.product_id = p.id
+where p.name = 'Product A';
 
--- Query 10
-SELECT AVG(total_amount) AS avg_order_value
-FROM orders;
+-- q7: customer name and order date
+select c.name, o.order_date
+from customers c
+join orders o on c.id = o.customer_id;
+
+-- q8: orders with total > 150
+select *
+from orders
+where total_amount > 150;
+
+-- q9: normalization explanation
+-- created order_items table to remove redundancy
+-- now each order can contain multiple products without repeating data
+
+-- q10: average order value
+select avg(total_amount) as avg_order
+from orders;
